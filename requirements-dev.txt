@@ -1,0 +1,5 @@
+# Dev/test-only dependencies. Kept separate from runtime deps so the
+# production image stays small and doesn't ship test tooling.
+# The "-r" line pulls in everything from requirements.txt too.
+-r requirements.txt
+pytest==8.2.0

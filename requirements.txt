@@ -1,0 +1,5 @@
+# Runtime dependencies — what the app needs to actually run in production.
+# Pinned to exact versions so every machine (your laptop, CI, the server)
+# installs the identical thing. Reproducibility is a core DevOps value.
+flask==3.0.3
+gunicorn==22.0.0

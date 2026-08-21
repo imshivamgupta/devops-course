@@ -1,0 +1,7 @@
+# Never commit these — they're machine-specific or regenerated.
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.env
