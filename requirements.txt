@@ -3,3 +3,4 @@
 # installs the identical thing. Reproducibility is a core DevOps value.
 flask==3.0.3
 gunicorn==22.0.0
+redis==5.0.7

@@ -1,0 +1,28 @@
+# docker-compose.yml — describes a MULTI-container application in one file.
+# Instead of running "docker build" and "docker run" by hand for each piece,
+# you declare all the services here and bring the whole stack up with one
+# command: `docker compose up`. This is your first step toward orchestration
+# (Kubernetes in Module 6 is the same idea, scaled up for production).
+
+services:
+
+  # --- Service 1: our web app -------------------------------------------------
+  web:
+    build: .                 # build from the local Dockerfile (our own image)
+    ports:
+      - "5000:5000"          # publish to the host, same as `docker run -p`
+    environment:
+      # This is the magic line. We reach Redis by the SERVICE NAME "redis",
+      # not an IP address. Compose creates a private network for these services
+      # and runs a DNS so "redis" resolves to the redis container. Our app.py
+      # reads REDIS_HOST, so no code change is needed to point it at the container.
+      - REDIS_HOST=redis
+    depends_on:
+      - redis                # start redis before web (see caveat in the lesson)
+
+  # --- Service 2: Redis, an off-the-shelf image -------------------------------
+  redis:
+    image: "redis:7-alpine"  # pulled ready-made from Docker Hub; we build nothing
+    # Note there are NO "ports:" here. Redis doesn't need to be reachable from
+    # your laptop — only from the "web" container, which it is, over the private
+    # internal network. Exposing less to the outside world is good security.

@@ -1,0 +1,50 @@
+name: CI
+
+# WHEN the pipeline runs. Every push to any branch, and every pull request.
+# This is the essence of Continuous Integration: code is built and tested
+# automatically and continuously, so breakage surfaces within minutes of a
+# commit instead of days later at release time.
+on:
+  push:
+  pull_request:
+
+jobs:
+  # ---- Job 1: run the test suite — the quality gate ------------------------
+  test:
+    runs-on: ubuntu-latest          # GitHub spins up a FRESH Linux VM per run.
+                                     # A clean machine every time is what kills
+                                     # "but it works on my machine" for good.
+    steps:
+      # "uses:" pulls in a prebuilt, shareable action — you don't reinvent
+      # common steps like checking out code or installing a language.
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"    # match the version you and the Dockerfile use
+          cache: pip                # reuse downloaded packages across runs = faster
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v              # If ANY test fails, this step exits non-zero,
+                                    # the job goes RED, and the pipeline stops.
+                                    # This is exactly what would have caught the
+                                    # "ok.." change automatically.
+
+  # ---- Job 2: verify the Docker image still builds -------------------------
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: test                     # Only runs if 'test' passed. No point
+                                    # building an image from code that's broken.
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t hello-devops:ci .
+        # In Module 5 we'll extend this job to also PUSH the image to a
+        # registry and deploy it — that's the step from CI to CD.

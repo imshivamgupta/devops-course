@@ -38,3 +38,22 @@ docker ps                                 # STATUS shows "(healthy)" once the he
 docker logs hello                         # see gunicorn's startup output
 docker stop hello; docker rm hello        # clean up
 ```
+
+## Multi-container with Compose (Module 3)
+```powershell
+docker compose up --build          # builds web, pulls redis, starts both
+# hit http://localhost:5000/count a few times — it increments (stored in Redis)
+docker compose ps
+docker compose logs -f web
+docker compose down                # stop & remove both containers + the network
+```
+
+## CI pipeline (Module 4)
+Push to GitHub; the workflow in `.github/workflows/ci.yml` runs automatically.
+```bash
+git add .
+git commit -m "Add CI pipeline"
+git remote add origin https://github.com/<your-username>/devops-course.git  # first time only
+git push -u origin main
+```
+Watch it under the repo's **Actions** tab. Green check = tests passed and image builds.
