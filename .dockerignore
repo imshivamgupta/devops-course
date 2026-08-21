@@ -1,0 +1,12 @@
+# Before building, Docker uploads this whole folder (the "build context") to
+# the engine. Exclude anything bulky, secret, or irrelevant so builds are fast
+# and secrets never leak into an image layer. Same spirit as .gitignore.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.gitignore
+.env
+Dockerfile
+.dockerignore

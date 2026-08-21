@@ -26,3 +26,15 @@ Then in another terminal:
 curl http://localhost:5000/       # {"message":"Hello, DevOps!"}
 curl http://localhost:5000/health # {"status":"ok"}
 ```
+
+## Containerize it (Module 2)
+Requires Docker Desktop installed and running.
+```powershell
+docker build -t hello-devops:1.0 .        # build the image
+docker images                             # see it + its size
+docker run -d -p 5000:5000 --name hello hello-devops:1.0
+# visit http://localhost:5000/health  (or: curl.exe http://localhost:5000/health)
+docker ps                                 # STATUS shows "(healthy)" once the healthcheck passes
+docker logs hello                         # see gunicorn's startup output
+docker stop hello; docker rm hello        # clean up
+```
