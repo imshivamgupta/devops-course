@@ -27,14 +27,14 @@ jobs:
   # would risk staging and production being subtly different.
   # ===========================================================================
   build-and-push:
-    needs: test                        # only if the gate is green
-    # Publish only for real pushes to main — NOT for pull requests. You don't
+    needs: test # only if the gate is green
+    # Publish only for real pushes to master — NOT for pull requests. You don't
     # publish images built from untrusted PR code.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write                  # required to push to GitHub's registry
+      packages: write # required to push to GitHub's registry
     steps:
       - uses: actions/checkout@v4
 
@@ -53,7 +53,7 @@ jobs:
       #   - a tag from the git commit SHA  -> IMMUTABLE. It always points at
       #     exactly one build, so you know precisely what's deployed and can
       #     roll back to a specific commit.
-      #   - "latest" -> MUTABLE convenience pointer to the newest main build.
+      #   - "latest" -> MUTABLE convenience pointer to the newest master build.
       # Deploy by the immutable SHA tag in production; treat "latest" as a
       # human convenience, never as "what's running in prod".
       - name: Compute image tags
@@ -83,7 +83,7 @@ jobs:
   # ===========================================================================
   deploy:
     needs: build-and-push
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
     steps:
