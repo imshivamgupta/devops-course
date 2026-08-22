@@ -57,3 +57,16 @@ git remote add origin https://github.com/<your-username>/devops-course.git  # fi
 git push -u origin main
 ```
 Watch it under the repo's **Actions** tab. Green check = tests passed and image builds.
+
+## CD — build, push, deploy (Module 5)
+On every push to `main`, the pipeline now also builds the image, pushes it to
+GitHub Container Registry, and runs a (placeholder) deploy.
+```bash
+git add . && git commit -m "Module 5: add CD (push + deploy)"
+git push
+```
+Then on GitHub:
+- **Actions** tab → watch `test` → `build-and-push` → `deploy`.
+- Repo home → **Packages** → your image appears, tagged `latest` and `sha-<commit>`.
+- Optional: Settings → **Environments** → `production` → add yourself as a
+  *required reviewer* to see the deploy job pause for manual approval.

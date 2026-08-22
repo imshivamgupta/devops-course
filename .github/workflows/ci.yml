@@ -1,50 +1,98 @@
-name: CI
+name: CI/CD
 
-# WHEN the pipeline runs. Every push to any branch, and every pull request.
-# This is the essence of Continuous Integration: code is built and tested
-# automatically and continuously, so breakage surfaces within minutes of a
-# commit instead of days later at release time.
 on:
   push:
   pull_request:
 
 jobs:
-  # ---- Job 1: run the test suite — the quality gate ------------------------
+  # ===========================================================================
+  # CI — runs on every push and PR (the quality gate from Module 4)
+  # ===========================================================================
   test:
-    runs-on: ubuntu-latest          # GitHub spins up a FRESH Linux VM per run.
-                                     # A clean machine every time is what kills
-                                     # "but it works on my machine" for good.
-    steps:
-      # "uses:" pulls in a prebuilt, shareable action — you don't reinvent
-      # common steps like checking out code or installing a language.
-      - name: Check out the code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"    # match the version you and the Dockerfile use
-          cache: pip                # reuse downloaded packages across runs = faster
-
-      - name: Install dependencies
-        run: pip install -r requirements-dev.txt
-
-      - name: Run tests
-        run: pytest -v              # If ANY test fails, this step exits non-zero,
-                                    # the job goes RED, and the pipeline stops.
-                                    # This is exactly what would have caught the
-                                    # "ok.." change automatically.
-
-  # ---- Job 2: verify the Docker image still builds -------------------------
-  docker-build:
     runs-on: ubuntu-latest
-    needs: test                     # Only runs if 'test' passed. No point
-                                    # building an image from code that's broken.
     steps:
-      - name: Check out the code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -v
 
-      - name: Build the image
-        run: docker build -t hello-devops:ci .
-        # In Module 5 we'll extend this job to also PUSH the image to a
-        # registry and deploy it — that's the step from CI to CD.
+  # ===========================================================================
+  # CD part 1 — BUILD the image once and PUSH it to a registry
+  # ---------------------------------------------------------------------------
+  # The image is the "artifact": we build it ONE time here, then the exact same
+  # bytes get deployed everywhere. You never rebuild per environment — that
+  # would risk staging and production being subtly different.
+  # ===========================================================================
+  build-and-push:
+    needs: test                        # only if the gate is green
+    # Publish only for real pushes to main — NOT for pull requests. You don't
+    # publish images built from untrusted PR code.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write                  # required to push to GitHub's registry
+    steps:
+      - uses: actions/checkout@v4
+
+      # Secrets are never hardcoded. GITHUB_TOKEN is injected automatically by
+      # Actions and is enough to push to ghcr.io — no manual secret setup.
+      # For an EXTERNAL registry (Docker Hub, AWS ECR) you'd instead add your
+      # own secret in repo Settings > Secrets and read it as ${{ secrets.NAME }}.
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Generate image tags. This is the heart of the tagging strategy:
+      #   - a tag from the git commit SHA  -> IMMUTABLE. It always points at
+      #     exactly one build, so you know precisely what's deployed and can
+      #     roll back to a specific commit.
+      #   - "latest" -> MUTABLE convenience pointer to the newest main build.
+      # Deploy by the immutable SHA tag in production; treat "latest" as a
+      # human convenience, never as "what's running in prod".
+      - name: Compute image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=raw,value=latest
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  # ===========================================================================
+  # CD part 2 — DEPLOY the pushed image
+  # ---------------------------------------------------------------------------
+  # "environment: production" is the key line. GitHub Environments let you add
+  # PROTECTION RULES — e.g. "require a human to approve before this runs". That
+  # approval gate is the difference between Continuous DELIVERY (automated up to
+  # a human click) and Continuous DEPLOYMENT (fully automatic, no click).
+  # ===========================================================================
+  deploy:
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy
+        run: |
+          echo "Would deploy image: ghcr.io/${{ github.repository }}:sha-$(echo ${GITHUB_SHA} | cut -c1-7)"
+          echo "PLACEHOLDER deploy step."
+          # A real deploy authenticates to your target using a secret and ships
+          # the image. Examples:
+          #   - SSH to a server and 'docker pull && docker run' (secret: SSH_KEY)
+          #   - 'kubectl set image ...' against a cluster (secret: KUBE_CONFIG)
+          # In Module 6 you'll write the Kubernetes manifests this would apply.
